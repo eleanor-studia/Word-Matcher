@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studia Word Matching</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--lime:#C6FF33;--ink:#111111;--violet:#4F44E0;--pink:#FF4FCA;--green:#22C55E;--red:#EF4444;--card:#1A1A1A;--border:#2A2A2A;--muted:#666}
+body{font-family:'Inter',sans-serif;background:var(--ink);color:#fff;min-height:100vh;display:flex;flex-direction:column}
+
+.header{background:#111;padding:10px 20px;display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.badge{background:var(--pink);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px;border-radius:999px}
+
+.btn-primary{background:var(--lime);color:var(--ink);border:none;padding:14px 32px;border-radius:999px;font-size:16px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:opacity .2s;font-family:'Inter',sans-serif}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:11px 22px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-ghost:hover{border-color:#fff;color:#fff}
+
+#setup-screen{padding:40px 28px;max-width:680px;margin:0 auto;width:100%}
+.screen-title{font-size:38px;font-weight:900;letter-spacing:-0.04em;line-height:1.1;margin-bottom:10px}
+.screen-sub{font-size:15px;color:var(--muted);line-height:1.65;margin-bottom:28px}
+.field-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#444;margin-bottom:8px}
+textarea{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:16px;font-family:'Inter',sans-serif;font-size:14px;line-height:1.75;color:#fff;resize:vertical;outline:none;transition:border .2s}
+textarea::placeholder{color:#333}
+textarea:focus{border-color:var(--lime)}
+.hint{font-size:12px;color:#333;margin-top:8px;font-weight:500}
+
+#game-screen{display:none;flex-direction:column;padding:28px;max-width:960px;margin:0 auto;width:100%}
+.game-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.g-counter{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#444}
+.g-score{font-size:13px;font-weight:800;color:var(--lime)}
+.progress-bar{width:100%;height:3px;background:#1e1e1e;border-radius:2px;overflow:hidden;margin-bottom:20px}
+.progress-fill{height:100%;background:var(--lime);border-radius:2px;transition:width .4s}
+.instruction{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#333;text-align:center;margin-bottom:20px}
+.instruction span{color:var(--lime)}
+
+.col-labels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.col-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#333;padding-left:2px}
+.pairs-grid{display:flex;flex-direction:column;gap:8px}
+.pair-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+
+.term-card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:16px 18px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;transition:all .2s;letter-spacing:-.01em;display:flex;align-items:center}
+.term-card:hover{border-color:#555}
+.term-card.selected{border-color:var(--violet);background:rgba(79,68,224,.12);box-shadow:0 0 0 3px rgba(79,68,224,.15)}
+.term-card.matched{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06);color:var(--green);cursor:default}
+.term-card.flash-wrong{animation:flashRed .4s}
+
+.def-card{background:#151515;border:1.5px solid var(--border);border-radius:14px;padding:14px 18px;font-size:13px;font-weight:500;color:#777;line-height:1.5;cursor:pointer;transition:all .2s;display:flex;align-items:center}
+.def-card:hover:not(.matched){border-color:#555;color:#ccc}
+.def-card.selected{border-color:var(--violet);background:rgba(79,68,224,.12);color:#fff;box-shadow:0 0 0 3px rgba(79,68,224,.15)}
+.def-card.matched{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06);color:rgba(255,255,255,.7);cursor:default;animation:snapIn .35s cubic-bezier(.22,1,.36,1)}
+.def-card.flash-wrong{animation:flashRed .4s}
+
+@keyframes flashRed{0%,100%{border-color:var(--border)}40%{border-color:var(--red);background:rgba(239,68,68,.1)}}
+@keyframes snapIn{0%{opacity:0;transform:translateX(16px) scale(.96)}100%{opacity:1;transform:translateX(0) scale(1)}}
+
+
+
+/* Confetti */
+.cdot{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:2px;z-index:999;animation:cdotFall linear forwards}
+@keyframes cdotFall{0%{opacity:1;transform:translate(0,0) rotate(0deg)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--rot))}}
+
+#summary-screen{display:none;padding:48px 28px;max-width:640px;margin:0 auto;width:100%;text-align:center}
+.sum-emoji{font-size:56px;margin-bottom:16px}
+.sum-title{font-size:36px;font-weight:900;letter-spacing:-.03em;margin-bottom:8px}
+.sum-sub{font-size:16px;color:var(--muted);line-height:1.65;margin-bottom:28px}
+.score-pill{display:inline-block;background:var(--lime);color:var(--ink);padding:10px 36px;border-radius:999px;font-size:28px;font-weight:900;margin-bottom:32px;letter-spacing:-.02em}
+.prog-wrap{margin-bottom:36px;text-align:left}
+.prog-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#444;margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
+.prog-bar{width:100%;height:6px;background:#1e1e1e;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .9s ease}
+.results-list{text-align:left;margin-bottom:36px}
+.result-item{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;margin-bottom:8px;background:var(--card);border:1.5px solid var(--border)}
+.result-item.r-correct{border-color:rgba(34,197,94,.3)}
+.result-item.r-wrong{border-color:rgba(239,68,68,.3)}
+.result-q{font-size:14px;font-weight:800;color:#fff;margin-bottom:3px}
+.result-a{font-size:13px;color:var(--muted);font-weight:500;line-height:1.5}
+.ca{color:var(--green);font-weight:700}
+.wa{color:var(--red);font-weight:700}
+.sum-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">🔗 Match</div>
+</div>
+
+<div id="setup-screen">
+  <h1 class="screen-title">Word matching.</h1>
+  <p class="screen-sub">Enter your terms and definitions. Click a term on the left, then its matching definition on the right.</p>
+  <div class="field-label">Terms &amp; Definitions</div>
+  <textarea id="qa-input" rows="12" placeholder="Term: Momentum
+Definition: The product of an object's mass and velocity (p = mv)
+
+Term: Displacement
+Definition: The shortest distance from start to end, with direction
+
+Term: Terminal velocity
+Definition: Constant maximum velocity when resistive forces equal driving forces"></textarea>
+  <p class="hint">Format: Term: … then Definition: … — separate each pair with a blank line.</p>
+  <button class="btn-primary" onclick="startGame()" style="margin-top:20px">Start matching →</button>
+</div>
+
+<div id="game-screen">
+  <div class="game-top">
+    <div class="g-counter" id="g-counter">0 OF 0 MATCHED</div>
+    <div class="g-score" id="g-score"></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="instruction"><span>Click a term</span> — then click its matching definition</div>
+  <div class="col-labels">
+    <div class="col-label">Terms</div>
+    <div class="col-label">Definitions</div>
+  </div>
+  <div class="pairs-grid" id="pairs-grid"></div>
+</div>
+
+<div id="summary-screen">
+  <div class="sum-emoji" id="sum-emoji">🎓</div>
+  <h2 class="sum-title">All matched.</h2>
+  <p class="sum-sub" id="sum-sub"></p>
+  <div class="score-pill" id="sum-score"></div>
+  <div class="prog-wrap">
+    <div class="prog-label"><span>Accuracy</span><span id="sum-pct"></span></div>
+    <div class="prog-bar"><div class="prog-fill" id="sum-prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="results-list" id="results-list"></div>
+  <div class="sum-btns">
+    <button class="btn-primary" onclick="retryGame()">Try again</button>
+    <button class="btn-ghost" onclick="goBack()">New set</button>
+  </div>
+</div>
+
+<script>
+var pairs = [];
+var shuffledDefIdxs = [];
+var selectedTerm = null;
+var selectedDefSlot = null;
+var matchedTerms = {};
+var matchedSlots = {};
+var correctCount = 0;
+var attemptCount = 0;
+var resultMap = {};
+
+function parseInput(raw) {
+  var out = [];
+  var blocks = raw.split(/\n\s*\n/).map(function(b){ return b.trim(); }).filter(Boolean);
+  for (var i = 0; i < blocks.length; i++) {
+    var lines = blocks[i].split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    var t = '', d = '';
+    for (var j = 0; j < lines.length; j++) {
+      if (/^term[:\s]/i.test(lines[j]))            t = lines[j].replace(/^term[:\s]+/i,'').trim();
+      else if (/^definition[:\s]/i.test(lines[j])) d = lines[j].replace(/^definition[:\s]+/i,'').trim();
+    }
+    if (t && d) out.push({term:t, def:d});
+  }
+  return out;
+}
+
+function shuffleArr(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function startGame() {
+  var raw = document.getElementById('qa-input').value.trim();
+  if (!raw) { alert('Please enter some terms and definitions.'); return; }
+  pairs = parseInput(raw);
+  if (pairs.length < 2) { alert('Please enter at least 2 pairs.'); return; }
+  shuffledDefIdxs = shuffleArr(pairs.map(function(_, i){ return i; }));
+  selectedTerm = null; selectedDefSlot = null;
+  matchedTerms = {}; matchedSlots = {};
+  correctCount = 0; attemptCount = 0; resultMap = {};
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  renderGrid();
+}
+
+function renderGrid() {
+  var grid = document.getElementById('pairs-grid');
+  grid.innerHTML = '';
+  for (var i = 0; i < pairs.length; i++) {
+    var row = document.createElement('div');
+    row.className = 'pair-row';
+
+    var tCard = document.createElement('div');
+    tCard.className = 'term-card' + (matchedTerms[i] ? ' matched' : '');
+    tCard.textContent = (matchedTerms[i] ? '✓ ' : '') + pairs[i].term;
+    tCard.dataset.pairIdx = i;
+    if (!matchedTerms[i]) {
+      (function(idx){ tCard.onclick = function(){ onTermClick(idx); }; })(i);
+    }
+    row.appendChild(tCard);
+
+    var dCard = document.createElement('div');
+    var slotPairIdx = shuffledDefIdxs[i];
+    dCard.className = 'def-card' + (matchedSlots[i] ? ' matched' : '');
+    dCard.textContent = pairs[slotPairIdx].def;
+    dCard.dataset.slot = i;
+    if (!matchedSlots[i]) {
+      (function(slot){ dCard.onclick = function(){ onDefClick(slot); }; })(i);
+    }
+    row.appendChild(dCard);
+    grid.appendChild(row);
+  }
+  updateHUD();
+}
+
+function getTermCard(pairIdx) { return document.querySelector('.term-card[data-pair-idx="' + pairIdx + '"]'); }
+function getDefCard(slot)     { return document.querySelector('.def-card[data-slot="' + slot + '"]'); }
+
+function onTermClick(pairIdx) {
+  if (matchedTerms[pairIdx]) return;
+  if (selectedTerm !== null && selectedTerm !== pairIdx) {
+    var old = getTermCard(selectedTerm);
+    if (old) old.classList.remove('selected');
+  }
+  if (selectedTerm === pairIdx) {
+    getTermCard(pairIdx).classList.remove('selected');
+    selectedTerm = null;
+  } else {
+    selectedTerm = pairIdx;
+    var btn = getTermCard(pairIdx);
+    if (btn) btn.classList.add('selected');
+  }
+  if (selectedTerm !== null && selectedDefSlot !== null) tryMatch();
+}
+
+function onDefClick(slot) {
+  if (matchedSlots[slot]) return;
+  if (selectedDefSlot !== null && selectedDefSlot !== slot) {
+    var old = getDefCard(selectedDefSlot);
+    if (old) old.classList.remove('selected');
+  }
+  if (selectedDefSlot === slot) {
+    getDefCard(slot).classList.remove('selected');
+    selectedDefSlot = null;
+  } else {
+    selectedDefSlot = slot;
+    var btn = getDefCard(slot);
+    if (btn) btn.classList.add('selected');
+  }
+  if (selectedTerm !== null && selectedDefSlot !== null) tryMatch();
+}
+
+function tryMatch() {
+  var tIdx = selectedTerm;
+  var slot = selectedDefSlot;
+  var defPairIdx = shuffledDefIdxs[slot];
+  var isCorrect = (defPairIdx === tIdx);
+  attemptCount++;
+
+  var tCard = getTermCard(tIdx);
+  var dCard = getDefCard(slot);
+
+  if (isCorrect) {
+    correctCount++;
+    matchedTerms[tIdx] = true;
+    resultMap[tIdx] = {correct: true};
+
+    // Swap def slot so definition aligns with its term row
+    if (slot !== tIdx) {
+      var tmp = shuffledDefIdxs[tIdx];
+      shuffledDefIdxs[tIdx] = shuffledDefIdxs[slot];
+      shuffledDefIdxs[slot] = tmp;
+      matchedSlots[tIdx] = true;
+      delete matchedSlots[slot];
+    } else {
+      matchedSlots[tIdx] = true;
+    }
+
+    selectedTerm = null; selectedDefSlot = null;
+    renderGrid();
+    updateHUD();
+
+    var matched = Object.keys(matchedTerms).length;
+    if (matched === pairs.length) {
+      setTimeout(function() {
+        var finalCard = getTermCard(tIdx);
+        fireConfetti(finalCard);
+        setTimeout(showSummary, 1000);
+      }, 100);
+    }
+  } else {
+    if (tCard) { tCard.classList.remove('selected'); tCard.classList.add('flash-wrong'); setTimeout(function(){ tCard.classList.remove('flash-wrong'); }, 420); }
+    if (dCard) { dCard.classList.remove('selected'); dCard.classList.add('flash-wrong'); setTimeout(function(){ dCard.classList.remove('flash-wrong'); }, 420); }
+    if (!resultMap[tIdx]) resultMap[tIdx] = {correct: false, wrongDef: pairs[defPairIdx].def};
+    selectedTerm = null; selectedDefSlot = null;
+  }
+}
+
+function firePing(el) {
+  if (!el) return;
+  var rect = el.getBoundingClientRect();
+  var ping = document.createElement('div');
+  ping.className = 'ping';
+  ping.textContent = '✓';
+  ping.style.left = (rect.left + rect.width / 2) + 'px';
+  ping.style.top  = (rect.top + rect.height / 2) + 'px';
+  document.body.appendChild(ping);
+  setTimeout(function(){ ping.remove(); }, 700);
+}
+
+function fireConfetti(el) {
+  var cx = window.innerWidth / 2;
+  var cy = window.innerHeight / 2;
+  if (el) {
+    var rect = el.getBoundingClientRect();
+    cx = rect.left + rect.width / 2;
+    cy = rect.top + rect.height / 2;
+  }
+  var colors = ['#C6FF33','#FF4FCA','#4F44E0','#22C55E','#ffffff','#FFD700'];
+  for (var i = 0; i < 56; i++) {
+    (function(i) {
+      setTimeout(function() {
+        var dot = document.createElement('div');
+        dot.className = 'cdot';
+        var angle = (Math.random() * 360) * Math.PI / 180;
+        var dist  = 80 + Math.random() * 200;
+        var tx    = Math.cos(angle) * dist;
+        var ty    = Math.sin(angle) * dist - 80;
+        var rot   = (Math.random() * 720 - 360) + 'deg';
+        var dur   = (0.55 + Math.random() * 0.65).toFixed(2) + 's';
+        dot.style.left = cx + 'px';
+        dot.style.top  = cy + 'px';
+        dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+        dot.style.setProperty('--tx', tx + 'px');
+        dot.style.setProperty('--ty', ty + 'px');
+        dot.style.setProperty('--rot', rot);
+        dot.style.animationDuration = dur;
+        document.body.appendChild(dot);
+        setTimeout(function(){ dot.remove(); }, 1400);
+      }, i * 16);
+    })(i);
+  }
+}
+
+function updateHUD() {
+  var matched = Object.keys(matchedTerms).length;
+  document.getElementById('g-counter').textContent = matched + ' OF ' + pairs.length + ' MATCHED';
+  document.getElementById('progress-fill').style.width = (matched / pairs.length * 100) + '%';
+  var acc = attemptCount > 0 ? Math.round(correctCount / attemptCount * 100) : 100;
+  document.getElementById('g-score').textContent = attemptCount > 0 ? 'Accuracy: ' + acc + '%' : '';
+}
+
+function showSummary() {
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('summary-screen').style.display = 'block';
+  var pct = attemptCount > 0 ? Math.round(correctCount / attemptCount * 100) : 100;
+  document.getElementById('sum-score').textContent = correctCount + ' / ' + attemptCount + ' correct';
+  document.getElementById('sum-pct').textContent = pct + '%';
+  document.getElementById('sum-emoji').textContent = pct >= 80 ? '🏆' : pct >= 60 ? '🎓' : '📚';
+  document.getElementById('sum-sub').textContent = pct >= 80 ? 'Excellent — perfect matching!' : pct >= 60 ? 'Good effort — almost there!' : 'Keep practising!';
+  var fill = document.getElementById('sum-prog-fill');
+  fill.style.width = '0%';
+  fill.style.background = pct >= 80 ? 'var(--lime)' : pct >= 60 ? 'var(--violet)' : 'var(--pink)';
+  setTimeout(function(){ fill.style.width = pct + '%'; }, 80);
+  var list = document.getElementById('results-list');
+  list.innerHTML = '';
+  pairs.forEach(function(p, i) {
+    var r = resultMap[i] || {correct: true};
+    var div = document.createElement('div');
+    div.className = 'result-item ' + (r.correct ? 'r-correct' : 'r-wrong');
+    div.innerHTML = '<div style="font-size:16px;flex-shrink:0;margin-top:2px">' + (r.correct ? '✅' : '❌') + '</div>' +
+      '<div><div class="result-q">' + p.term + '</div>' +
+      '<div class="result-a"><span class="ca">' + p.def + '</span>' +
+      (!r.correct && r.wrongDef ? '<br>You tried: <span class="wa">' + r.wrongDef + '</span>' : '') +
+      '</div></div>';
+    list.appendChild(div);
+  });
+}
+
+function retryGame() {
+  shuffledDefIdxs = shuffleArr(pairs.map(function(_, i){ return i; }));
+  selectedTerm = null; selectedDefSlot = null;
+  matchedTerms = {}; matchedSlots = {};
+  correctCount = 0; attemptCount = 0; resultMap = {};
+  document.getElementById('summary-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  renderGrid();
+}
+
+function goBack() {
+  document.getElementById('summary-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
